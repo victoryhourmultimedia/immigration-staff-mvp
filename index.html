@@ -1,1 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Immigration Staff MVP — Internal Intake + Summary Engine</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --panel-2: #0f152b;
+      --soft: #1a2345;
+      --border: #28335f;
+      --text: #f4f7ff;
+      --muted: #a9b4d0;
+      --accent: #7aa2ff;
+      --success: #27c281;
+      --warning: #f5b84f;
+      --danger: #ef5b5b;
+      --gray: #94a3b8;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg, #09101f 0%, #0f1730 100%); color: var(--text); }
+    body { min-height: 100vh; }
+    .wrap { max-width: 1480px; margin: 0 auto; padding: 24px; }
+    .hero { display: grid; grid-template-columns: 1.45fr 0.95fr; gap: 18px; margin-bottom: 18px; }
+    .card {
+      background: rgba(18, 25, 51, 0.95);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-inner { padding: 22px; }
+    .title { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+    .sub { color: var(--muted); margin-top: 8px; line-height: 1.6; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #09101f; }
+    .btn-secondary { background: #202c58; color: white; }
+    .btn-outline { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.14); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      min-width: 110px;
+    }
+    .badge.RED { background: var(--danger); color: white; }
+    .badge.ORANGE { background: #ff8b3d; color: white; }
+    .badge.YELLOW { background: var(--warning); color: #111827; }
+    .badge.GRAY { background: var(--gray); color: #111827; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mini {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .mini-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .mini-value { margin-top: 8px; font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+
+    .main { display: grid; grid-template-columns: 1.2fr 0.95fr; gap: 18px; align-items: start; }
+    .section { margin-bottom: 18px; }
+    .section-header { padding: 20px 22px 0 22px; }
+    .section-title { margin: 0; font-size: 1.1rem; font-weight: 800; }
+    .section-body { padding: 18px 22px 22px 22px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-1 { display: grid; gap: 14px; }
+    label { display: block; font-size: 0.9rem; font-weight: 700; margin-bottom: 7px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.035);
+      color: white;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(122,162,255,0.8);
+      box-shadow: 0 0 0 3px rgba(122,162,255,0.15);
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 12px;
+      border-radius: 16px;
+    }
+    .check-item input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .panel-list { display: grid; gap: 10px; }
+    .pill {
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 12px 14px;
+      line-height: 1.6;
+      color: #eef2ff;
+    }
+    .summary-box {
+      width: 100%;
+      min-height: 420px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .small { font-size: 0.9rem; color: var(--muted); }
+    .footer-note { margin-top: 18px; }
+    .danger-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 18px;
+      background: rgba(255,255,255,0.035);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1200px) {
+      .hero, .main { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .grid-2, .stats, .checkbox-grid { grid-template-columns: 1fr; }
+      .wrap { padding: 14px; }
+      .title { font-size: 1.55rem; }
+      .card-inner, .section-body, .section-header { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="card">
+        <div class="card-inner">
+          <h1 class="title">Immigration Staff MVP</h1>
+          <div class="sub">
+            Internal Case Intake + Summary Engine for ICE, detention, removal defense, urgent hearings, and South American immigrant client intake. This version is fully client-side and deployable directly to Cloudflare Pages.
+          </div>
+          <div class="toolbar">
+            <button class="btn-primary" id="loadDemoBtn">Load demo emergency case</button>
+            <button class="btn-secondary" id="saveCaseBtn">Save locally</button>
+            <button class="btn-outline" id="resetBtn">Reset form</button>
+            <button class="btn-outline" id="copySummaryBtn">Copy summary</button>
+            <button class="btn-outline" id="exportJsonBtn">Export JSON</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-inner">
+          <div class="stats">
+            <div class="mini">
+              <div class="mini-label">Triage</div>
+              <div class="mini-value"><span id="triageBadgeTop" class="badge GRAY">GRAY</span></div>
+            </div>
+            <div class="mini">
+              <div class="mini-label">Matter type</div>
+              <div class="mini-value" id="matterTypeTop">Unknown / insufficient facts</div>
+            </div>
+            <div class="mini">
+              <div class="mini-label">Client</div>
+              <div class="mini-value" id="clientTop">Not yet confirmed</div>
+            </div>
+            <div class="mini">
+              <div class="mini-label">Language</div>
+              <div class="mini-value" id="languageTop">Spanish</div>
+            </div>
+          </div>
+          <div class="footer-note small">No live AI. No legal advice. Rules-based internal staff workflow tool.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div>
+        <form id="intakeForm">
+          <div class="card section">
+            <div class="section-header"><h2 class="section-title">Matter Basics</h2></div>
+            <div class="section-body grid-2">
+              <div>
+                <label for="intakeDateTime">Intake date/time</label>
+                <input type="datetime-local" id="intakeDateTime" />
+              </div>
+              <div>
+                <label for="staffMember">Staff member</label>
+                <input id="staffMember" />
+              </div>
+              <div>
+                <label for="sourceChannel">Source channel</label>
+                <select id="sourceChannel"></select>
+              </div>
+              <div>
+                <label for="callerRelationship">Caller relationship</label>
+                <select id="callerRelationship"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section">
+            <div class="section-header"><h2 class="section-title">Client Identity</h2></div>
+            <div class="section-body grid-2">
+              <div>
+                <label for="fullLegalName">Full legal name</label>
+                <input id="fullLegalName" />
+              </div>
+              <div>
+                <label for="preferredName">Preferred name</label>
+                <input id="preferredName" />
+              </div>
+              <div>
+                <label for="dob">Date of birth</label>
+                <input type="date" id="dob" />
+              </div>
+              <div>
+                <label for="aNumber">A-number</label>
+                <input id="aNumber" placeholder="A###-###-###" />
+              </div>
+              <div>
+                <label for="countryOfOrigin">Country of origin</label>
+                <input id="countryOfOrigin" />
+              </div>
+              <div>
+                <label for="currentCityState">Current city/state</label>
+                <input id="currentCityState" />
+              </div>
+              <div>
+                <label for="callbackNumber">Callback number</label>
+                <input id="callbackNumber" />
+              </div>
+              <div>
+                <label for="email">Email</label>
+                <input type="email" id="email" />
+              </div>
+              <div>
+                <label for="preferredLanguage">Preferred language</label>
+                <select id="preferredLanguage"></select>
+              </div>
+              <div>
+                <label for="interpreterNeeded">Interpreter needed?</label>
+                <select id="interpreterNeeded"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section">
+            <div class="section-header"><h2 class="section-title">Emergency / Enforcement Screen</h2></div>
+            <div class="section-body grid-2">
+              <div>
+                <label for="detained">Currently detained?</label>
+                <select id="detained"></select>
+              </div>
+              <div>
+                <label for="iceCustody">In ICE custody?</label>
+                <select id="iceCustody"></select>
+              </div>
+              <div>
+                <label for="detentionLocation">Detention location</label>
+                <input id="detentionLocation" />
+              </div>
+              <div>
+                <label for="upcomingHearing">Upcoming hearing?</label>
+                <select id="upcomingHearing"></select>
+              </div>
+              <div>
+                <label for="hearingDate">Hearing date</label>
+                <input type="date" id="hearingDate" />
+              </div>
+              <div>
+                <label for="courtType">Court type</label>
+                <select id="courtType"></select>
+              </div>
+              <div>
+                <label for="removalOrderMentioned">Removal / deportation order mentioned?</label>
+                <select id="removalOrderMentioned"></select>
+              </div>
+              <div>
+                <label for="missedHearingMentioned">Missed prior hearing mentioned?</label>
+                <select id="missedHearingMentioned"></select>
+              </div>
+              <div>
+                <label for="supervisionMentioned">ICE check-in / ankle monitor / supervision mentioned?</label>
+                <select id="supervisionMentioned"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section">
+            <div class="section-header"><h2 class="section-title">Case Context</h2></div>
+            <div class="section-body grid-1">
+              <div>
+                <label>Main issue described</label>
+                <div class="checkbox-grid" id="mainIssuesWrap"></div>
+              </div>
+              <div>
+                <label for="shortIssueSummary">Short issue summary</label>
+                <input id="shortIssueSummary" />
+              </div>
+              <div>
+                <label for="rawNarrative">Full raw narrative</label>
+                <textarea id="rawNarrative"></textarea>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label for="priorAttorney">Prior attorney involved?</label>
+                  <select id="priorAttorney"></select>
+                </div>
+                <div>
+                  <label for="priorFiling">Prior filing or case number available?</label>
+                  <select id="priorFiling"></select>
+                </div>
+                <div>
+                  <label for="docsAvailable">Documents available now?</label>
+                  <select id="docsAvailable"></select>
+                </div>
+              </div>
+              <div>
+                <label>How can documents be sent?</label>
+                <div class="checkbox-grid" id="docSendMethodsWrap"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section">
+            <div class="section-header"><h2 class="section-title">Vulnerability / Humanitarian Flags</h2></div>
+            <div class="section-body grid-2">
+              <div>
+                <label for="fearOfReturn">Fear of return mentioned?</label>
+                <select id="fearOfReturn"></select>
+              </div>
+              <div>
+                <label for="abuseConcern">Domestic violence or abuse concern mentioned?</label>
+                <select id="abuseConcern"></select>
+              </div>
+              <div>
+                <label for="traffickingConcern">Trafficking concern mentioned?</label>
+                <select id="traffickingConcern"></select>
+              </div>
+              <div>
+                <label for="minorChildrenInvolved">Minor children involved?</label>
+                <select id="minorChildrenInvolved"></select>
+              </div>
+              <div>
+                <label for="medicalMentalHealth">Medical or mental health issue affecting handling?</label>
+                <select id="medicalMentalHealth"></select>
+              </div>
+              <div>
+                <label for="emotionalDistress">Emotional distress level</label>
+                <select id="emotionalDistress"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card section">
+            <div class="section-header"><h2 class="section-title">Follow-up Logistics</h2></div>
+            <div class="section-body grid-2">
+              <div>
+                <label for="bestTimeToCall">Best time to call back</label>
+                <input id="bestTimeToCall" />
+              </div>
+              <div>
+                <label for="safeVoicemail">Safe to leave voicemail?</label>
+                <select id="safeVoicemail"></select>
+              </div>
+              <div>
+                <label for="safeText">Safe to send text?</label>
+                <select id="safeText"></select>
+              </div>
+              <div>
+                <label for="referredBy">Referred by</label>
+                <input id="referredBy" />
+              </div>
+              <div>
+                <label for="consultScheduled">Consultation already scheduled?</label>
+                <select id="consultScheduled"></select>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label for="internalNotes">Internal notes</label>
+                <textarea id="internalNotes" style="min-height: 100px;"></textarea>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div>
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Live Triage View</h2></div>
+          <div class="section-body">
+            <div class="danger-strip">
+              <div>
+                <div class="small muted">Auto-calculated from current intake fields</div>
+                <div style="margin-top: 8px;"><span id="triageBadgeSide" class="badge GRAY">GRAY</span></div>
+              </div>
+              <div style="text-align:right;">
+                <div class="small muted">Primary routing</div>
+                <div id="routingText" style="font-weight: 800; margin-top: 8px;">Unknown / insufficient facts</div>
+              </div>
+            </div>
+            <div style="margin-top: 14px;" class="panel-list" id="triageReasons"></div>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Matter Snapshot</h2></div>
+          <div class="section-body grid-2">
+            <div class="pill"><strong>Client:</strong> <span id="snapshotClient">Not yet confirmed</span></div>
+            <div class="pill"><strong>Language:</strong> <span id="snapshotLanguage">Spanish</span></div>
+            <div class="pill"><strong>Source:</strong> <span id="snapshotSource">Phone call</span></div>
+            <div class="pill"><strong>Emergency level:</strong> <span id="snapshotEmergency">GRAY</span></div>
+            <div class="pill" style="grid-column: 1 / -1;"><strong>Provisional matter type:</strong> <span id="snapshotMatterType">Unknown / insufficient facts</span></div>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Reported Facts</h2></div>
+          <div class="section-body"><div class="panel-list" id="reportedFacts"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Timeline</h2></div>
+          <div class="section-body"><div class="panel-list" id="timeline"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Risk Flags</h2></div>
+          <div class="section-body"><div class="panel-list" id="riskFlags"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Missing Critical Information</h2></div>
+          <div class="section-body"><div class="panel-list" id="missingInfo"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Contradictions or Uncertainties</h2></div>
+          <div class="section-body"><div class="panel-list" id="contradictions"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Recommended Internal Next Step</h2></div>
+          <div class="section-body"><div class="panel-list" id="nextSteps"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Attorney Prep Snapshot</h2></div>
+          <div class="section-body"><div class="panel-list" id="attorneyPrep"></div></div>
+        </div>
+
+        <div class="card section">
+          <div class="section-header"><h2 class="section-title">Structured Output</h2></div>
+          <div class="section-body">
+            <textarea id="structuredOutput" class="summary-box" readonly></textarea>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div class="section-body small">
+            This prototype is intentionally rules-based and internal-facing. It does not provide legal advice. Everything runs in the browser. Saved cases stay in the user's browser local storage unless exported.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SOURCE_CHANNELS = ["Phone call","Website form","Walk-in","Referral","WhatsApp","Text message","Voicemail","Email","Other"];
+    const RELATIONSHIPS = ["Self","Spouse","Parent","Child","Sibling","Friend","Employer","Community advocate","Other","Unknown"];
+    const YES_NO_UNKNOWN = ["Yes","No","Unknown"];
+    const LANGUAGES = ["Spanish","English","Portuguese","French","Other","Unknown"];
+    const COURT_TYPES = ["Immigration court","Criminal court","Both mentioned","Unknown"];
+    const DISTRESS_LEVELS = ["Calm","Upset","Crying / distressed","Panicked","Unable to communicate clearly"];
+    const MAIN_ISSUES = [
+      "ICE arrest",
+      "Detention",
+      "Bond issue",
+      "Deportation / removal defense",
+      "Asylum fear / return fear",
+      "Family emergency",
+      "Work permit/status problem",
+      "Prior case / prior order",
+      "Criminal + immigration issue",
+      "Document review needed",
+      "General consultation",
+      "Unknown"
+    ];
+    const DOC_SEND_OPTIONS = ["Text","Email","WhatsApp","In person","Unknown"];
+
+    const fields = [
+      "intakeDateTime","staffMember","sourceChannel","callerRelationship","fullLegalName","preferredName","dob","aNumber","countryOfOrigin",
+      "currentCityState","callbackNumber","email","preferredLanguage","interpreterNeeded","detained","iceCustody","detentionLocation",
+      "upcomingHearing","hearingDate","courtType","removalOrderMentioned","missedHearingMentioned","supervisionMentioned","shortIssueSummary",
+      "rawNarrative","priorAttorney","priorFiling","docsAvailable","fearOfReturn","abuseConcern","traffickingConcern","minorChildrenInvolved",
+      "medicalMentalHealth","emotionalDistress","bestTimeToCall","safeVoicemail","safeText","referredBy","consultScheduled","internalNotes"
+    ];
+
+    const defaultData = {
+      intakeDateTime: toLocalDatetime(new Date()),
+      staffMember: "",
+      sourceChannel: "Phone call",
+      callerRelationship: "Self",
+      fullLegalName: "",
+      preferredName: "",
+      dob: "",
+      aNumber: "",
+      countryOfOrigin: "",
+      currentCityState: "",
+      callbackNumber: "",
+      email: "",
+      preferredLanguage: "Spanish",
+      interpreterNeeded: "Unknown",
+      detained: "Unknown",
+      iceCustody: "Unknown",
+      detentionLocation: "",
+      upcomingHearing: "Unknown",
+      hearingDate: "",
+      courtType: "Unknown",
+      removalOrderMentioned: "Unknown",
+      missedHearingMentioned: "Unknown",
+      supervisionMentioned: "Unknown",
+      mainIssues: [],
+      shortIssueSummary: "",
+      rawNarrative: "",
+      priorAttorney: "Unknown",
+      priorFiling: "Unknown",
+      docsAvailable: "Unknown",
+      docSendMethods: [],
+      fearOfReturn: "Unknown",
+      abuseConcern: "Unknown",
+      traffickingConcern: "Unknown",
+      minorChildrenInvolved: "Unknown",
+      medicalMentalHealth: "Unknown",
+      emotionalDistress: "Calm",
+      bestTimeToCall: "",
+      safeVoicemail: "Unknown",
+      safeText: "Unknown",
+      referredBy: "",
+      consultScheduled: "Unknown",
+      internalNotes: ""
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function normalizeText(v) { return (v || "").trim().replace(/\s+/g, " "); }
+    function titleCaseName(name) {
+      return normalizeText(name)
+        .toLowerCase()
+        .split(" ")
+        .filter(Boolean)
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ");
+    }
+    function toLocalDatetime(date) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const now = new Date();
+      const target = new Date(dateStr + "T23:59:59");
+      if (Number.isNaN(target.getTime())) return null;
+      return Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    }
+    function populateSelect(id, options) {
+      const el = $(id);
+      el.innerHTML = options.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    }
+    function createCheckboxGroup(wrapId, name, options) {
+      const wrap = $(wrapId);
+      wrap.innerHTML = options.map(option => `
+        <label class="check-item">
+          <input type="checkbox" name="${name}" value="${escapeHtml(option)}" />
+          <span>${escapeHtml(option)}</span>
+        </label>
+      `).join("");
+    }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+    function getCheckedValues(name) {
+      return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+    }
+    function setCheckedValues(name, values) {
+      const set = new Set(values || []);
+      document.querySelectorAll(`input[name="${name}"]`).forEach(el => { el.checked = set.has(el.value); });
+    }
+    function collectForm() {
+      const data = { ...defaultData };
+      fields.forEach(key => { data[key] = $(key).value; });
+      data.mainIssues = getCheckedValues("mainIssues");
+      data.docSendMethods = getCheckedValues("docSendMethods");
+      return data;
+    }
+    function fillForm(data) {
+      fields.forEach(key => { if ($(key)) $(key).value = data[key] ?? defaultData[key] ?? ""; });
+      setCheckedValues("mainIssues", data.mainIssues || []);
+      setCheckedValues("docSendMethods", data.docSendMethods || []);
+      render();
+    }
+    function buildReportedFacts(form) {
+      const facts = [];
+      if (form.fullLegalName) facts.push(`Client name reported as ${titleCaseName(form.fullLegalName)}.`);
+      if (form.preferredLanguage) facts.push(`Preferred language listed as ${form.preferredLanguage}.`);
+      if (form.callerRelationship) facts.push(`Caller relationship to client: ${form.callerRelationship}.`);
+      if (form.currentCityState) facts.push(`Current city/state reported as ${normalizeText(form.currentCityState)}.`);
+      if (form.detained !== "Unknown") facts.push(`Currently detained: ${form.detained}.`);
+      if (form.iceCustody !== "Unknown") facts.push(`In ICE custody: ${form.iceCustody}.`);
+      if (form.detentionLocation) facts.push(`Detention location reported as ${normalizeText(form.detentionLocation)}.`);
+      if (form.upcomingHearing !== "Unknown") facts.push(`Upcoming hearing reported: ${form.upcomingHearing}.`);
+      if (form.hearingDate) facts.push(`Hearing date entered as ${form.hearingDate}.`);
+      if (form.courtType !== "Unknown") facts.push(`Court type listed as ${form.courtType}.`);
+      if (form.removalOrderMentioned !== "Unknown") facts.push(`Removal / deportation order mentioned: ${form.removalOrderMentioned}.`);
+      if (form.mainIssues.length) facts.push(`Main issue categories selected: ${form.mainIssues.join(", ")}.`);
+      if (form.docsAvailable !== "Unknown") facts.push(`Documents available now: ${form.docsAvailable}.`);
+      if (form.priorAttorney !== "Unknown") facts.push(`Prior attorney involvement reported: ${form.priorAttorney}.`);
+      if (form.fearOfReturn !== "Unknown") facts.push(`Fear of return mentioned: ${form.fearOfReturn}.`);
+      if (form.abuseConcern !== "Unknown") facts.push(`Abuse concern mentioned: ${form.abuseConcern}.`);
+      if (form.traffickingConcern !== "Unknown") facts.push(`Trafficking concern mentioned: ${form.traffickingConcern}.`);
+      if (form.minorChildrenInvolved !== "Unknown") facts.push(`Minor children involved: ${form.minorChildrenInvolved}.`);
+      if (form.medicalMentalHealth !== "Unknown") facts.push(`Medical or mental health issue affecting case handling: ${form.medicalMentalHealth}.`);
+      if (form.rawNarrative) facts.push(`Raw narrative captured for staff review.`);
+      return facts.length ? facts : ["No reported facts captured yet."];
+    }
+    function buildTimeline(form) {
+      const items = [];
+      if (form.detained === "Yes") items.push("Client was reported as currently detained.");
+      if (form.iceCustody === "Yes") items.push("ICE custody was reported.");
+      if (form.hearingDate) items.push(`Upcoming hearing date reported: ${form.hearingDate}.`);
+      else if (form.upcomingHearing === "Yes") items.push("Upcoming hearing mentioned, but exact date is unknown.");
+      if (form.removalOrderMentioned === "Yes") items.push("Removal / deportation order was mentioned.");
+      if (form.missedHearingMentioned === "Yes") items.push("Prior missed hearing was mentioned.");
+      if (form.shortIssueSummary) items.push(`Primary issue reported: ${normalizeText(form.shortIssueSummary)}.`);
+      return items.length ? items : ["Timeline not yet established from current intake data."];
+    }
+    function buildMissingInfo(form) {
+      const missing = [];
+      if (!form.fullLegalName) missing.push("Confirm full legal name.");
+      if (!form.callbackNumber) missing.push("Obtain best callback number.");
+      if (!form.aNumber) missing.push("Request A-number if available.");
+      if (form.detained === "Yes" && !form.detentionLocation) missing.push("Confirm exact detention location.");
+      if (form.upcomingHearing === "Yes" && !form.hearingDate) missing.push("Confirm hearing date.");
+      if (form.upcomingHearing === "Yes" && form.courtType === "Unknown") missing.push("Confirm whether hearing is immigration or criminal court.");
+      if (form.docsAvailable === "Yes" && form.docSendMethods.length === 0) missing.push("Confirm how documents will be sent.");
+      if (form.interpreterNeeded === "Unknown") missing.push("Confirm whether interpreter support is needed.");
+      if (!form.rawNarrative) missing.push("Capture full narrative in the caller's own words.");
+      if (!form.shortIssueSummary) missing.push("Add a short issue summary.");
+      return missing.length ? missing : ["No critical missing information automatically detected from current fields."];
+    }
+    function buildContradictions(form) {
+      const contradictions = [];
+      if (form.detained === "No" && form.iceCustody === "Yes") contradictions.push("ICE custody marked Yes while currently detained marked No.");
+      if (form.upcomingHearing === "No" && form.hearingDate) contradictions.push("Hearing date entered even though upcoming hearing is marked No.");
+      if (form.docsAvailable === "No" && form.docSendMethods.length > 0) contradictions.push("Document send methods selected even though documents available is marked No.");
+      if (form.shortIssueSummary && form.mainIssues.includes("Unknown")) contradictions.push("Main issue includes Unknown despite a written issue summary.");
+      return contradictions.length ? contradictions : ["No major contradictions identified from current form data."];
+    }
+    function determineMatterType(form) {
+      const types = [];
+      if (form.detained === "Yes" || form.iceCustody === "Yes") types.push("ICE detention / removal defense");
+      if (form.mainIssues.includes("Bond issue")) types.push("Bond-related matter");
+      if (form.mainIssues.includes("Asylum fear / return fear") || form.fearOfReturn === "Yes") types.push("Asylum-related / fear-based concern");
+      if (form.mainIssues.includes("Criminal + immigration issue")) types.push("Criminal-immigration overlap");
+      if (form.mainIssues.includes("Document review needed")) types.push("Document review / case clarification");
+      if (!types.length && form.mainIssues.length) types.push(form.mainIssues[0]);
+      if (!types.length) types.push("Unknown / insufficient facts");
+      return Array.from(new Set(types)).join("; ");
+    }
+    function determineEmergencyLevel(form) {
+      const hearingDays = daysUntil(form.hearingDate);
+      const narrative = `${form.shortIssueSummary} ${form.rawNarrative}`.toLowerCase();
+      const red = [];
+      const orange = [];
+      const yellow = [];
+      const gray = [];
+
+      if (form.detained === "Yes") red.push("Client reported as currently detained");
+      if (form.iceCustody === "Yes") red.push("ICE custody reported");
+      if (hearingDays !== null && hearingDays <= 3) red.push("Hearing within 72 hours");
+      if (form.removalOrderMentioned === "Yes") red.push("Removal / deportation order mentioned");
+      if (form.emotionalDistress === "Panicked") red.push("Caller reported as panicked");
+      if (form.interpreterNeeded === "Yes" && (!form.shortIssueSummary || !form.rawNarrative)) red.push("Interpreter needed and key facts remain unclear");
+      if (narrative.includes("today") && (narrative.includes("ice") || narrative.includes("detained"))) red.push("Narrative suggests immediate enforcement event today");
+
+      if (hearingDays !== null && hearingDays > 3 && hearingDays <= 14) orange.push("Hearing within 14 days");
+      if (form.missedHearingMentioned === "Yes") orange.push("Prior missed hearing mentioned");
+      if (form.mainIssues.includes("Criminal + immigration issue")) orange.push("Criminal-immigration issue selected");
+      if (form.docsAvailable === "Yes") orange.push("Documents exist and need review");
+      if (form.priorAttorney === "Yes") orange.push("Prior attorney involvement may require file review");
+
+      if (form.mainIssues.includes("General consultation") || form.mainIssues.includes("Work permit/status problem")) {
+        yellow.push("Important matter but no same-day emergency trigger identified");
+      }
+
+      const missingCoreCount = [
+        !form.fullLegalName,
+        form.detained === "Unknown",
+        form.iceCustody === "Unknown",
+        form.upcomingHearing === "Unknown",
+        !form.shortIssueSummary,
+        !form.rawNarrative,
+      ].filter(Boolean).length;
+
+      if (missingCoreCount >= 4 || (!form.mainIssues.length || form.mainIssues.includes("Unknown"))) {
+        gray.push("Core facts remain incomplete or unclear");
+      }
+
+      if (red.length) return { level: "RED", reasons: red };
+      if (orange.length) return { level: "ORANGE", reasons: orange };
+      if (yellow.length) return { level: "YELLOW", reasons: yellow };
+      return { level: "GRAY", reasons: gray.length ? gray : ["Insufficient facts for clean routing"] };
+    }
+    function buildNextSteps(form, level) {
+      const steps = [];
+      if (level === "RED") steps.push("Escalate for immediate same-day attorney or senior paralegal review.");
+      if (form.interpreterNeeded === "Yes") steps.push(`Arrange ${form.preferredLanguage || "language"} interpretation support.`);
+      if (form.docsAvailable === "Yes") steps.push("Request immediate copies/photos of all papers for review.");
+      if (form.detained === "Yes" || form.iceCustody === "Yes") steps.push("Obtain detention location, A-number, and all identifying details immediately.");
+      if (form.upcomingHearing === "Yes") steps.push("Confirm hearing date, location, and court type.");
+      if (form.priorAttorney === "Yes") steps.push("Ask about prior attorney, prior filings, and any case receipts or notices.");
+      if (!steps.length) steps.push("Complete missing intake fields and route for standard staff review.");
+      return steps;
+    }
+    function buildAttorneyPrep(form, matterType, triage) {
+      const lines = [];
+      lines.push(`Provisional matter type: ${matterType}.`);
+      if (form.detained === "Yes" || form.iceCustody === "Yes") lines.push("Possible active detention / enforcement-related intake.");
+      if (form.hearingDate) lines.push(`Hearing date reported: ${form.hearingDate}.`);
+      else if (form.upcomingHearing === "Yes") lines.push("Upcoming hearing mentioned but date not yet confirmed.");
+      if (form.removalOrderMentioned === "Yes") lines.push("Removal / deportation order was mentioned and needs confirmation.");
+      if (form.fearOfReturn === "Yes") lines.push("Fear-of-return issue may require close humanitarian screening.");
+      if (form.mainIssues.includes("Criminal + immigration issue")) lines.push("Criminal-immigration overlap flagged.");
+      if (form.interpreterNeeded === "Yes") lines.push(`Interpreter support likely needed (${form.preferredLanguage}).`);
+      lines.push(`Current triage level: ${triage.level}.`);
+      return lines.slice(0, 8);
+    }
+    function createSummary(form) {
+      const matterType = determineMatterType(form);
+      const triage = determineEmergencyLevel(form);
+      return {
+        triage,
+        matterType,
+        snapshot: {
+          client: titleCaseName(form.fullLegalName) || "Not yet confirmed",
+          preferredLanguage: form.preferredLanguage || "Unknown",
+          sourceChannel: form.sourceChannel || "Unknown",
+          emergencyLevel: triage.level,
+          provisionalMatterType: matterType
+        },
+        reportedFacts: buildReportedFacts(form),
+        timeline: buildTimeline(form),
+        riskFlags: triage.reasons,
+        missingInfo: buildMissingInfo(form),
+        contradictions: buildContradictions(form),
+        nextSteps: buildNextSteps(form, triage.level),
+        attorneyPrep: buildAttorneyPrep(form, matterType, triage)
+      };
+    }
+    function renderList(id, items) {
+      $(id).innerHTML = items.map(item => `<div class="pill">${escapeHtml(item)}</div>`).join("");
+    }
+    function setBadge(el, level) {
+      el.className = `badge ${level}`;
+      el.textContent = level;
+    }
+    function formatStructuredOutput(summary) {
+      return `[MATTER SNAPSHOT]\n- Client: ${summary.snapshot.client}\n- Preferred language: ${summary.snapshot.preferredLanguage}\n- Source channel: ${summary.snapshot.sourceChannel}\n- Emergency level: ${summary.snapshot.emergencyLevel}\n- Provisional matter type: ${summary.snapshot.provisionalMatterType}\n\n[REPORTED FACTS]\n${summary.reportedFacts.map(i => `- ${i}`).join("\n")}\n\n[TIMELINE]\n${summary.timeline.map(i => `- ${i}`).join("\n")}\n\n[RISK FLAGS]\n${summary.riskFlags.map(i => `- ${i}`).join("\n")}\n\n[MISSING CRITICAL INFORMATION]\n${summary.missingInfo.map(i => `- ${i}`).join("\n")}\n\n[CONTRADICTIONS OR UNCERTAINTIES]\n${summary.contradictions.map(i => `- ${i}`).join("\n")}\n\n[RECOMMENDED INTERNAL NEXT STEP]\n${summary.nextSteps.map(i => `- ${i}`).join("\n")}\n\n[ATTORNEY PREP SNAPSHOT]\n${summary.attorneyPrep.map(i => `- ${i}`).join("\n")}`;
+    }
+    function render() {
+      const form = collectForm();
+      const summary = createSummary(form);
+      setBadge($("triageBadgeTop"), summary.triage.level);
+      setBadge($("triageBadgeSide"), summary.triage.level);
+      $("matterTypeTop").textContent = summary.matterType;
+      $("clientTop").textContent = summary.snapshot.client;
+      $("languageTop").textContent = summary.snapshot.preferredLanguage;
+      $("routingText").textContent = summary.matterType;
+      $("snapshotClient").textContent = summary.snapshot.client;
+      $("snapshotLanguage").textContent = summary.snapshot.preferredLanguage;
+      $("snapshotSource").textContent = summary.snapshot.sourceChannel;
+      $("snapshotEmergency").textContent = summary.snapshot.emergencyLevel;
+      $("snapshotMatterType").textContent = summary.snapshot.provisionalMatterType;
+      renderList("triageReasons", summary.triage.reasons);
+      renderList("reportedFacts", summary.reportedFacts);
+      renderList("timeline", summary.timeline);
+      renderList("riskFlags", summary.riskFlags);
+      renderList("missingInfo", summary.missingInfo);
+      renderList("contradictions", summary.contradictions);
+      renderList("nextSteps", summary.nextSteps);
+      renderList("attorneyPrep", summary.attorneyPrep);
+      $("structuredOutput").value = formatStructuredOutput(summary);
+    }
+    function resetForm() {
+      fillForm(defaultData);
+    }
+    function loadDemo() {
+      fillForm({
+        ...defaultData,
+        intakeDateTime: toLocalDatetime(new Date()),
+        staffMember: "Maria",
+        sourceChannel: "Phone call",
+        callerRelationship: "Spouse",
+        fullLegalName: "juan carlos rojas",
+        callbackNumber: "555-214-9087",
+        preferredLanguage: "Spanish",
+        interpreterNeeded: "Yes",
+        countryOfOrigin: "Colombia",
+        currentCityState: "Atlanta, Georgia",
+        detained: "Yes",
+        iceCustody: "Yes",
+        detentionLocation: "Unknown facility near Atlanta",
+        upcomingHearing: "Yes",
+        hearingDate: futureDate(2),
+        courtType: "Unknown",
+        removalOrderMentioned: "Yes",
+        missedHearingMentioned: "Unknown",
+        supervisionMentioned: "Unknown",
+        mainIssues: ["ICE arrest", "Detention", "Deportation / removal defense"],
+        shortIssueSummary: "Spouse reports husband picked up by ICE after traffic stop and may have a hearing this week.",
+        rawNarrative: "Caller is wife. She says her husband was taken by ICE after a traffic stop two days ago in Georgia. She is crying and mostly speaks Spanish. She says there may be a hearing this week and mentions he may have had an old deportation case before. She has papers but cannot understand them well.",
+        priorAttorney: "Unknown",
+        priorFiling: "Unknown",
+        docsAvailable: "Yes",
+        docSendMethods: ["WhatsApp", "Text"],
+        fearOfReturn: "Unknown",
+        abuseConcern: "No",
+        traffickingConcern: "No",
+        minorChildrenInvolved: "Yes",
+        medicalMentalHealth: "Unknown",
+        emotionalDistress: "Crying / distressed",
+        bestTimeToCall: "Any time today",
+        safeVoicemail: "Yes",
+        safeText: "Yes",
+        referredBy: "Community contact",
+        consultScheduled: "No",
+        internalNotes: "Needs urgent Spanish support and document review."
+      });
+    }
+    function futureDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    }
+    function saveLocally() {
+      const data = collectForm();
+      localStorage.setItem("immigration_staff_mvp_case", JSON.stringify(data));
+      alert("Case saved in this browser.");
+    }
+    function tryLoadSaved() {
+      const raw = localStorage.getItem("immigration_staff_mvp_case");
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        fillForm({ ...defaultData, ...data });
+      } catch (e) {
+        console.error("Failed to load saved case", e);
+      }
+    }
+    function copySummary() {
+      const text = $("structuredOutput").value;
+      navigator.clipboard.writeText(text)
+        .then(() => alert("Summary copied."))
+        .catch(() => alert("Copy failed. You can still select and copy manually."));
+    }
+    function exportJson() {
+      const data = collectForm();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `intake-case-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+    function init() {
+      populateSelect("sourceChannel", SOURCE_CHANNELS);
+      populateSelect("callerRelationship", RELATIONSHIPS);
+      populateSelect("preferredLanguage", LANGUAGES);
+      populateSelect("interpreterNeeded", YES_NO_UNKNOWN);
+      populateSelect("detained", YES_NO_UNKNOWN);
+      populateSelect("iceCustody", YES_NO_UNKNOWN);
+      populateSelect("upcomingHearing", YES_NO_UNKNOWN);
+      populateSelect("courtType", COURT_TYPES);
+      populateSelect("removalOrderMentioned", YES_NO_UNKNOWN);
+      populateSelect("missedHearingMentioned", YES_NO_UNKNOWN);
+      populateSelect("supervisionMentioned", YES_NO_UNKNOWN);
+      populateSelect("priorAttorney", YES_NO_UNKNOWN);
+      populateSelect("priorFiling", YES_NO_UNKNOWN);
+      populateSelect("docsAvailable", YES_NO_UNKNOWN);
+      populateSelect("fearOfReturn", YES_NO_UNKNOWN);
+      populateSelect("abuseConcern", YES_NO_UNKNOWN);
+      populateSelect("traffickingConcern", YES_NO_UNKNOWN);
+      populateSelect("minorChildrenInvolved", YES_NO_UNKNOWN);
+      populateSelect("medicalMentalHealth", YES_NO_UNKNOWN);
+      populateSelect("emotionalDistress", DISTRESS_LEVELS);
+      populateSelect("safeVoicemail", YES_NO_UNKNOWN);
+      populateSelect("safeText", YES_NO_UNKNOWN);
+      populateSelect("consultScheduled", YES_NO_UNKNOWN);
+      createCheckboxGroup("mainIssuesWrap", "mainIssues", MAIN_ISSUES);
+      createCheckboxGroup("docSendMethodsWrap", "docSendMethods", DOC_SEND_OPTIONS);
+      fillForm(defaultData);
+      tryLoadSaved();
+      document.querySelectorAll("input, select, textarea").forEach(el => {
+        el.addEventListener("input", render);
+        el.addEventListener("change", render);
+      });
+      $("loadDemoBtn").addEventListener("click", loadDemo);
+      $("saveCaseBtn").addEventListener("click", saveLocally);
+      $("resetBtn").addEventListener("click", resetForm);
+      $("copySummaryBtn").addEventListener("click", copySummary);
+      $("exportJsonBtn").addEventListener("click", exportJson);
+      render();
+    }
+    init();
+  </script>
+</body>
+</html>
 
